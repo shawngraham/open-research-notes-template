@@ -21,3 +21,5 @@ Upload or create Markdown (`.md`), image (`.png`, `.jpg`), 3D (`.glb`), and map 
 - **Embed map:** `![Caption](locations.csv)` or `![[locations.csv|Caption]]` *(CSV must include `lat` and `lon` columns in decimal degrees; blank/`NA` rows are skipped)*
 
 *(Tip: Press `.` on your keyboard while viewing your repo on GitHub to open the browser editor and edit multiple files at once.)*
+
+Dec 3 2026.
