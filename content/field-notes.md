@@ -7,7 +7,7 @@ tags: [archaeology, spatial]
 
 # Field Notes
 
-Notes link together using `[[wikilinks]]`, like [[Welcome to My Research Notebook|index]].
+Notes link together using `[[wikilinks]]`, like [[3d Object|this one holding a 3d model]].
 
 ## Images
 Upload an image to `content/` and write:
