@@ -1,8 +1,10 @@
 # Research Notes Template
 
-## A kind of digital garden!s
+## A kind of digital garden
 
 No local software installation required—everything works directly in your browser on GitHub.
+
+A 'garden' metaphor is appropriate because your notes are always _growing_. 
 
 ## 1. Create & Turn On Your Site
 1. Click **Use this template → Create a new repository**.
@@ -20,6 +22,16 @@ Upload or create Markdown (`.md`), image (`.png`, `.jpg`), 3D (`.glb`), and map 
 - **Embed 3D model:** `![Caption](model.glb)` or `![[model.glb|Caption]]` *(keep uploads under 25 MiB, or paste an `https://` link to an external `.glb`)*
 - **Embed map:** `![Caption](locations.csv)` or `![[locations.csv|Caption]]` *(CSV must include `lat` and `lon` columns in decimal degrees; blank/`NA` rows are skipped)*
 
-*(Tip: Press `.` on your keyboard while viewing your repo on GitHub to open the browser editor and edit multiple files at once.)*
+You can indicate, if you wish, what stage your notes are at by using these values: 'seedling', budding', or 'evergreen', in a note's metadata, eg:
 
-Dec 3 2026.
+```yaml
+---
+title: "A thought about knowledge graphs"
+stage: budding
+date: 2026-12-03
+tags: [archaeology, spatial]
+---
+```
+
+
+SG, Dec 3 2026.
