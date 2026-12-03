@@ -7,11 +7,15 @@ tags: [archaeology, spatial]
 
 # Field Notes
 
-Notes link together using `[[wikilinks]]`, like [[Welcome to My Digital Garden]].
+Notes link together using `[[wikilinks]]`, like [[Welcome to My Research Notebook|index]].
 
 ## Images
 Upload an image to `content/` and write:
 `![Excavation trench sketch](sketch.png)` or `![[sketch.png|Excavation trench sketch]]`.
+
+Here's [figure 3 from 'Excavation in 2014 at Wade Street, Bristol, by Corcos et al'](https://intarch.ac.uk/journal/issue45/3/):
+
+![[assets/figure3.jpg]]
 
 ## 3D Objects
 Upload a `.glb` or `.gltf` file to `content/` (under 25 MiB for GitHub browser uploads) and write:
