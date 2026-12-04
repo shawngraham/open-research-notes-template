@@ -26,6 +26,11 @@ MAP_EXTS = {".csv", ".geojson"}
 LAT_KEYS = {"lat", "latitude", "y"}
 LON_KEYS = {"lon", "lng", "long", "longitude", "x"}
 
+SERENDIPITY_BLOCK_RE = re.compile(
+    r"<!--\s*AUTO-SERENDIPITY:START\s*-->([\s\S]*?)<!--\s*AUTO-SERENDIPITY:END\s*-->",
+    re.MULTILINE,
+)
+
 
 def site_url(path: str) -> str:
     clean = path.lstrip("/")
@@ -192,16 +197,42 @@ def build_embed_html(target: str, caption: str, media_index: dict[str, str], pag
     )
 
 
+def resolve_wikilinks(
+    text: str,
+    note_lookup: dict[str, dict],
+    extra_class: str = "",
+) -> tuple[str, list[str]]:
+    found_slugs: list[str] = []
+
+    def repl(m):
+        inner = m.group(1)
+        target, label = inner.split("|", 1) if "|" in inner else (inner, inner)
+        key = target.strip().lower()
+        dest = note_lookup.get(key) or note_lookup.get(slugify(target))
+        if dest:
+            if dest["slug"] not in found_slugs:
+                found_slugs.append(dest["slug"])
+            cls = f"wikilink {extra_class}".strip()
+            return f'<a class="{cls}" href="{html.escape(dest["url"])}">{html.escape(label.strip())}</a>'
+        return f'<span class="wikilink missing" title="Note not yet created">{html.escape(label.strip())}</span>'
+
+    return re.sub(r"\[\[([^\]]+)\]\]", repl, text), found_slugs
+
+
 def render_note_body(
     raw_body: str,
     note_lookup: dict[str, dict],
     media_index: dict[str, str],
-) -> tuple[str, list[str], dict]:
-    """Transform wikilinks, embeds, and Markdown into HTML, returning linked slugs & flags."""
-    linked_slugs: list[str] = []
+) -> tuple[str, list[str], list[dict], dict]:
+    """Return (html, manual_slugs, serendipity_links, flags)."""
     page_flags = {"has_model": False, "has_map": False}
     code_stash: list[str] = []
     widget_stash: list[str] = []
+    serendipity_links: list[dict] = []
+
+    serendipity_match = SERENDIPITY_BLOCK_RE.search(raw_body)
+    serendipity_md = serendipity_match.group(1).strip() if serendipity_match else ""
+    main_body = SERENDIPITY_BLOCK_RE.sub("", raw_body).rstrip()
 
     def stash_code(m):
         code_stash.append(m.group(0))
@@ -211,22 +242,16 @@ def render_note_body(
         widget_stash.append(snippet)
         return f"\n\n@@WIDGET_{len(widget_stash) - 1}@@\n\n"
 
-    # Protect fenced and inline code from wikilink/embed parsing
-    text = re.sub(r"```[\s\S]*?```", stash_code, raw_body)
+    text = re.sub(r"```[\s\S]*?```", stash_code, main_body)
     text = re.sub(r"`[^`\n]+`", stash_code, text)
 
-    # 1. Obsidian-style embeds: ![[file.ext|optional caption]]
     def replace_wiki_embed(m):
         inner = m.group(1)
-        if "|" in inner:
-            target, cap = inner.split("|", 1)
-        else:
-            target, cap = inner, ""
+        target, cap = inner.split("|", 1) if "|" in inner else (inner, "")
         return stash_widget(build_embed_html(target, cap, media_index, page_flags))
 
     text = re.sub(r"!\[\[([^\]]+)\]\]", replace_wiki_embed, text)
 
-    # 2. Standard Markdown embeds: ![caption](target)
     def replace_md_embed(m):
         cap, target = m.group(1), m.group(2).strip()
         ext = Path(target.split("?")[0]).suffix.lower()
@@ -236,24 +261,8 @@ def render_note_body(
 
     text = re.sub(r"!\[([^\]]*)\]\(([^)]+)\)", replace_md_embed, text)
 
-    # 3. Wikilinks: [[Target]] or [[Target|Label]]
-    def replace_wikilink(m):
-        inner = m.group(1)
-        if "|" in inner:
-            target, label = inner.split("|", 1)
-        else:
-            target, label = inner, inner
-        key = target.strip().lower()
-        dest = note_lookup.get(key) or note_lookup.get(slugify(target))
-        if dest:
-            if dest["slug"] not in linked_slugs:
-                linked_slugs.append(dest["slug"])
-            return f'<a class="wikilink" href="{html.escape(dest["url"])}">{html.escape(label.strip())}</a>'
-        return f'<span class="wikilink missing" title="Note not yet created">{html.escape(label.strip())}</span>'
+    text, manual_slugs = resolve_wikilinks(text, note_lookup)
 
-    text = re.sub(r"\[\[([^\]]+)\]\]", replace_wikilink, text)
-
-    # Restore code before Markdown conversion
     for idx, code in enumerate(code_stash):
         text = text.replace(f"@@CODE_{idx}@@", code)
 
@@ -262,12 +271,31 @@ def render_note_body(
     )
     rendered = md.convert(text)
 
-    # Restore widgets after Markdown conversion
     for idx, snippet in enumerate(widget_stash):
         rendered = rendered.replace(f"<p>@@WIDGET_{idx}@@</p>", snippet)
         rendered = rendered.replace(f"@@WIDGET_{idx}@@", snippet)
 
-    return rendered, linked_slugs, page_flags
+    if serendipity_md:
+        processed_lines = []
+        current_kind = "similar"
+        for line in serendipity_md.splitlines():
+            low = line.lower()
+            if "serendipity:dissimilar" in low or re.match(r"^\s*#{2,3}\s+.*dissimilar", low):
+                current_kind = "dissimilar"
+            elif "serendipity:similar" in low or re.match(r"^\s*#{2,3}\s+.*similar", low):
+                current_kind = "similar"
+
+            resolved_line, slugs = resolve_wikilinks(
+                line, note_lookup, extra_class=f"serendipity-{current_kind}"
+            )
+            for s in slugs:
+                serendipity_links.append({"slug": s, "type": current_kind})
+            processed_lines.append(resolved_line)
+
+        serendipity_html = markdown.markdown("\n".join(processed_lines))
+        rendered += f'\n<section class="auto-serendipity">{serendipity_html}</section>'
+
+    return rendered, manual_slugs, serendipity_links, page_flags
 
 
 def page_shell(
@@ -460,7 +488,6 @@ def build() -> None:
         else:
             notes.append(note)
 
-        # Register lookup keys for [[wikilinks]]
         for key in {
             note["rel_no_ext"],
             note["stem"],
@@ -470,22 +497,30 @@ def build() -> None:
         }:
             note_lookup.setdefault(key, note)
 
-    # Pass 2: Render notes and record outgoing links + backlinks
+    # Pass 2: Render notes and record manual + serendipity edges
     edges: list[dict] = []
     all_notes = ([home_note] if home_note else []) + notes
     note_by_slug = {n["slug"]: n for n in all_notes}
 
     for note in all_notes:
-        html_body, linked_slugs, flags = render_note_body(note["body"], note_lookup, media_index)
+        html_body, manual_slugs, serendipity_links, flags = render_note_body(
+            note["body"], note_lookup, media_index
+        )
         note["html_body"] = html_body
         note["flags"] = flags
-        note["linked_slugs"] = linked_slugs
-        for target_slug in linked_slugs:
+
+        for target_slug in manual_slugs:
             if target_slug != note["slug"] and target_slug in note_by_slug:
                 target_note = note_by_slug[target_slug]
                 if not any(b["slug"] == note["slug"] for b in target_note["backlinks"]):
-                    target_note["backlinks"].append({"title": note["title"], "url": note["url"], "slug": note["slug"]})
-                edges.append({"source": note["slug"], "target": target_slug})
+                    target_note["backlinks"].append(
+                        {"title": note["title"], "url": note["url"], "slug": note["slug"]}
+                    )
+                edges.append({"source": note["slug"], "target": target_slug, "type": "manual"})
+
+        for link in serendipity_links:
+            if link["slug"] != note["slug"] and link["slug"] in note_by_slug:
+                edges.append({"source": note["slug"], "target": link["slug"], "type": link["type"]})
 
     # Write individual note pages
     stage_badges = {"seedling": "🌱 Seedling", "budding": "🌿 Budding", "evergreen": "🌲 Evergreen"}
@@ -574,7 +609,7 @@ def build() -> None:
     ]
     (OUT_DIR / "search.json").write_text(json.dumps(search_docs), encoding="utf-8")
 
-    # Write graph.json & graph.html (zero-dependency HTML5 canvas force graph)
+    # Write graph.json & graph.html
     graph_data = {
         "nodes": [{"id": n["slug"], "label": n["title"], "url": n["url"]} for n in all_notes],
         "links": edges,
@@ -583,11 +618,22 @@ def build() -> None:
 
     graph_body = f"""
     <h1>Garden Graph</h1>
-    <p>Click any node to open its note. Drag nodes to explore connections.</p>
+    <div class="graph-controls">
+      <label class="graph-toggle">
+        <input type="checkbox" id="toggle-serendipity" checked>
+        Show Auto-Serendipity links
+      </label>
+      <div class="graph-legend">
+        <span><i class="swatch swatch-manual"></i> Manual</span>
+        <span><i class="swatch swatch-similar"></i> Similar</span>
+        <span><i class="swatch swatch-dissimilar"></i> Dissimilar</span>
+      </div>
+    </div>
     <canvas id="graph-canvas" width="880" height="520" class="graph-canvas"></canvas>
     <script>
     fetch('{site_url("graph.json")}').then(r => r.json()).then(data => {{
       const canvas = document.getElementById('graph-canvas');
+      const toggle = document.getElementById('toggle-serendipity');
       const ctx = canvas.getContext('2d');
       const W = canvas.width, H = canvas.height;
       const nodes = data.nodes.map((n, i) => ({{
@@ -597,10 +643,17 @@ def build() -> None:
         vx: 0, vy: 0
       }}));
       const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-      const links = data.links.map(l => ({{ source: byId[l.source], target: byId[l.target] }})).filter(l => l.source && l.target);
+      const allLinks = data.links
+        .map(l => ({{ source: byId[l.source], target: byId[l.target], type: l.type || 'manual' }}))
+        .filter(l => l.source && l.target);
+
+      const activeLinks = () =>
+        toggle.checked ? allLinks : allLinks.filter(l => l.type === 'manual');
+
       let dragging = null, moved = false;
 
       function tick() {{
+        const links = activeLinks();
         for (let i = 0; i < nodes.length; i++) {{
           for (let j = i + 1; j < nodes.length; j++) {{
             const a = nodes[i], b = nodes[j];
@@ -614,9 +667,24 @@ def build() -> None:
         links.forEach(l => {{
           const dx = l.target.x - l.source.x, dy = l.target.y - l.source.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const f = (dist - 110) * 0.02;
-          l.source.vx += (dx/dist)*f; l.source.vy += (dy/dist)*f;
-          l.target.vx -= (dx/dist)*f; l.target.vy -= (dy/dist)*f;
+          if (l.type === 'dissimilar') {{
+            // Repel only: push dissimilar notes toward opposite sides, never pull together
+            if (dist < 320) {{
+              const push = (320 - dist) * 0.015;
+              l.source.vx -= (dx / dist) * push;
+              l.source.vy -= (dy / dist) * push;
+              l.target.vx += (dx / dist) * push;
+              l.target.vy += (dy / dist) * push;
+            }}
+          }} else {{
+            // Spring attraction: pull manual & similar notes closer
+            const rest = l.type === 'similar' ? 95 : 115;
+            const f = (dist - rest) * 0.02;
+            l.source.vx += (dx / dist) * f;
+            l.source.vy += (dy / dist) * f;
+            l.target.vx -= (dx / dist) * f;
+            l.target.vy -= (dy / dist) * f;
+          }}
         }});
         nodes.forEach(n => {{
           if (n === dragging) return;
@@ -626,12 +694,27 @@ def build() -> None:
           n.x = Math.max(40, Math.min(W - 40, n.x + n.vx));
           n.y = Math.max(30, Math.min(H - 30, n.y + n.vy));
         }});
+
         ctx.clearRect(0, 0, W, H);
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.2;
         links.forEach(l => {{
+          ctx.save();
+          if (l.type === 'similar') {{
+            ctx.strokeStyle = '#0d9488';
+            ctx.setLineDash([6, 4]);
+            ctx.lineWidth = 1.4;
+          }} else if (l.type === 'dissimilar') {{
+            ctx.strokeStyle = '#d97706';
+            ctx.setLineDash([2, 4]);
+            ctx.lineWidth = 1.4;
+          }} else {{
+            ctx.strokeStyle = '#94a3b8';
+            ctx.setLineDash([]);
+            ctx.lineWidth = 1.3;
+          }}
           ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke();
+          ctx.restore();
         }});
+
         ctx.font = '12px system-ui, sans-serif';
         nodes.forEach(n => {{
           ctx.fillStyle = '#2f6f4e';
@@ -641,6 +724,7 @@ def build() -> None:
         }});
         requestAnimationFrame(tick);
       }}
+
       const pos = (e) => {{
         const r = canvas.getBoundingClientRect();
         return [(e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (H / r.height)];

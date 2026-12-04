@@ -150,3 +150,29 @@ model-viewer {
   font-size: 0.9rem;
   color: var(--muted);
 }
+
+.auto-serendipity {
+  margin-top: 2.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface-alt);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+}
+.auto-serendipity h2 { margin-top: 0; font-size: 1.15rem; }
+.auto-serendipity h3 { font-size: 0.95rem; color: var(--muted); margin-bottom: 0.35rem; }
+
+.graph-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+.graph-toggle { display: flex; align-items: center; gap: 0.45rem; font-weight: 500; cursor: pointer; }
+.graph-legend { display: flex; gap: 1rem; color: var(--muted); }
+.graph-legend span { display: flex; align-items: center; gap: 0.35rem; }
+.swatch { display: inline-block; width: 18px; height: 0; border-top: 2px solid #94a3b8; }
+.swatch-similar { border-top: 2px dashed #0d9488; }
+.swatch-dissimilar { border-top: 2px dotted #d97706; }

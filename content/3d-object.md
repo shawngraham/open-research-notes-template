@@ -9,3 +9,11 @@ Here's an example of a model file being embedded in a note page. Nb: use glb for
 
 ![[assets/pour-over-coffee-set.glb|Interactive 3D artifact from Grab 3d]]`.
 
+<!-- AUTO-SERENDIPITY:START -->
+## Auto-Serendipity
+
+### Most Dissimilar
+- [[Stela Visit]] *(similarity: 0.10)* <!-- serendipity:dissimilar -->
+- [[Belitung Discovery]] *(similarity: 0.11)* <!-- serendipity:dissimilar -->
+
+<!-- AUTO-SERENDIPITY:END -->
