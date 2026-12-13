@@ -34,6 +34,12 @@ tags: [archaeology, spatial]
 ---
 ```
 
+Each time you commit file(s) to this repository, you trigger the rebuild process. Your new files will show up in the garden after a few moments.
+
+**Your garden will be at:** https:your-user-name.github.io/name-of-your-garden-repository.
+
+(The github.com _repository_ is like a box of legos with the instructions; github.io is the _finished lego set_.)
+
 ## How this all works
 
 A series of python files in the `.garden` folder read your `content/` folder and apply templates to them. The repo is configured automatically to run `serendipity.py` then `galaxy.py` then `build.py`. The first (`serendipity.py` reads the notes and uses embeddings to work out likely similarity; above a certain threshold, a clearly defined new section is added to each note with link(s) to the most similar notes. Then, `galaxy.py` uses embeddings to visualize the conceptual space of the entire collection and the location within that space of a particular note; it creates a kind of 'galaxy' visualization (inspired by [the Open Syllabus Project](https://galaxy.opensyllabus.org/). Finally, `build.py` creates the actual website.
@@ -67,9 +73,9 @@ Then remove the relevant navigation element from the `build.py` script:
 
 You can build this locally and take everything in the resulting `_site` folder and put it online wherever you want.
 
-If you download this repo to your own computer, you have to enable your finder/windows explorer to show you dot files ie, it's a hidden folder. So make hidden folders visible. The files that do the building are in the `.garden` folder. When you update your github repository `content` folder directly
+If you download this repo to your own computer, you have to enable your finder/windows explorer to show you dot files ie, it's a hidden folder. So make hidden folders visible. The files that do the building are in the `.garden` folder. 
 
-Download this repo. Then:
+Download this repo. Then, assuming you have Python installed on your machine:
 
 ### One-time local install
 `pip install markdown sentence-transformers pyyaml umap-learn`
