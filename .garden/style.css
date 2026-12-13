@@ -181,3 +181,8 @@ model-viewer {
   width: 100%;
   display: block;
 }
+.video-card video {
+  width: 100%;
+  height: auto;
+  display: block;
+}
