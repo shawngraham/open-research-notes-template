@@ -27,7 +27,9 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install pyyaml markdown numpy sentence_transformers umap-learn
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install pyyaml markdown numpy sentence-transformers umap-learn
 
       - name: Configure Pages
         id: pages
