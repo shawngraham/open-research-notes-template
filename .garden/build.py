@@ -385,7 +385,7 @@ document.querySelectorAll('.garden-map').forEach((el) => {
       <nav class="site-nav">
         <a href="{site_url('')}">Notes</a>
         <a href="{site_url('map.html')}">Map</a>
-        <a href="{site_url('net.html')}">Network</a>
+        <a href="{site_url('graph.html')}">Graph</a>
         <a href="{site_url('tags.html')}">Tags</a>
       </nav><div class="search-wrap">
         <input id="garden-search" type="search" placeholder="Search notes..." aria-label="Search notes">
@@ -785,7 +785,7 @@ def build() -> None:
         (OUT_DIR / "map.json").write_text(json.dumps(map_payload), encoding="utf-8")
 
         map_body = f"""
-        <h1>Bookmark Galaxy</h1>
+        <h1>Note Galaxy</h1>
         <p style="margin-bottom:0.75rem;color:#64748b;font-size:0.95rem;">
           UMAP semantic projection of your notes. Drag to pan, scroll to zoom, hover to inspect, click any point to open in a new window.
         </p>
