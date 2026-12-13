@@ -22,6 +22,7 @@ BASE_PATH = os.environ.get("BASE_PATH", "").rstrip("/")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif"}
 MODEL_EXTS = {".glb", ".gltf"}
 MAP_EXTS = {".csv", ".geojson"}
+AUDIO_EXTS = {".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus", ".weba"}
 
 LAT_KEYS = {"lat", "latitude", "y"}
 LON_KEYS = {"lon", "lng", "long", "longitude", "x"}
@@ -162,7 +163,15 @@ def build_embed_html(target: str, caption: str, media_index: dict[str, str], pag
             f'camera-controls touch-action="pan-y" auto-rotate shadow-intensity="1" loading="lazy">'
             f"</model-viewer>{cap_html}</figure>"
         )
-
+    if ext in AUDIO_EXTS:
+        label_attr = f' aria-label="{html.escape(caption_clean)}"' if caption_clean else ""
+        return (
+            f'<figure class="media-card audio-card">'
+            f'<audio controls preload="metadata" src="{html.escape(resolved_url)}"{label_attr}>'
+            f'Your browser does not support the audio element. '
+            f'<a href="{html.escape(resolved_url)}">Download audio</a>.'
+            f'</audio>{cap_html}</figure>'
+        )
     if ext in MAP_EXTS:
         page_flags["has_map"] = True
         payload = None
@@ -255,7 +264,7 @@ def render_note_body(
     def replace_md_embed(m):
         cap, target = m.group(1), m.group(2).strip()
         ext = Path(target.split("?")[0]).suffix.lower()
-        if ext in IMAGE_EXTS | MODEL_EXTS | MAP_EXTS:
+        if ext in IMAGE_EXTS | MODEL_EXTS | MAP_EXTS | AUDIO_EXTS:
             return stash_widget(build_embed_html(target, cap, media_index, page_flags))
         return m.group(0)
 
