@@ -22,7 +22,7 @@ BASE_PATH = os.environ.get("BASE_PATH", "").rstrip("/")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif"}
 MODEL_EXTS = {".glb", ".gltf"}
 MAP_EXTS = {".csv", ".geojson"}
-AUDIO_EXTS = {".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus", ".weba"}
+AUDIO_EXTS = {".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus", ".weba", ".mp4"}
 
 LAT_KEYS = {"lat", "latitude", "y"}
 LON_KEYS = {"lon", "lng", "long", "longitude", "x"}
@@ -639,6 +639,9 @@ def build() -> None:
       </div>
     </div>
     <canvas id="graph-canvas" width="880" height="520" class="graph-canvas"></canvas>
+    <p style="font-size:0.85rem;color:#64748b;margin-top:0.5rem;">
+      Click a node to open · Drag to move · Double-click to anchor/unanchor in place
+    </p>
     <script>
     fetch('{site_url("graph.json")}').then(r => r.json()).then(data => {{
       const canvas = document.getElementById('graph-canvas');
@@ -649,7 +652,8 @@ def build() -> None:
         ...n,
         x: W/2 + Math.cos(i) * 140,
         y: H/2 + Math.sin(i) * 140,
-        vx: 0, vy: 0
+        vx: 0, vy: 0,
+        pinned: false
       }}));
       const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
       const allLinks = data.links
@@ -659,7 +663,7 @@ def build() -> None:
       const activeLinks = () =>
         toggle.checked ? allLinks : allLinks.filter(l => l.type === 'manual');
 
-      let dragging = null, moved = false;
+      let dragging = null, moved = false, clickTimer = null;
 
       function tick() {{
         const links = activeLinks();
@@ -696,7 +700,10 @@ def build() -> None:
           }}
         }});
         nodes.forEach(n => {{
-          if (n === dragging) return;
+          if (n === dragging || n.pinned) {{
+            n.vx = 0; n.vy = 0;
+            return;
+          }}
           n.vx += (W/2 - n.x) * 0.004;
           n.vy += (H/2 - n.y) * 0.004;
           n.vx *= 0.85; n.vy *= 0.85;
@@ -726,10 +733,15 @@ def build() -> None:
 
         ctx.font = '12px system-ui, sans-serif';
         nodes.forEach(n => {{
-          ctx.fillStyle = '#2f6f4e';
+          ctx.fillStyle = n.pinned ? '#1e4d35' : '#2f6f4e';
           ctx.beginPath(); ctx.arc(n.x, n.y, 7, 0, Math.PI * 2); ctx.fill();
+          if (n.pinned) {{
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(n.x, n.y, 10.5, 0, Math.PI * 2); ctx.stroke();
+          }}
           ctx.fillStyle = getComputedStyle(document.body).color;
-          ctx.fillText(n.label, n.x + 10, n.y + 4);
+          ctx.fillText(n.label, n.x + (n.pinned ? 13 : 10), n.y + 4);
         }});
         requestAnimationFrame(tick);
       }}
@@ -738,19 +750,41 @@ def build() -> None:
         const r = canvas.getBoundingClientRect();
         return [(e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (H / r.height)];
       }};
+      const findNode = (x, y) => nodes.find(n => Math.hypot(n.x - x, n.y - y) < 14) || null;
+
       canvas.addEventListener('mousedown', (e) => {{
         const [x, y] = pos(e);
-        dragging = nodes.find(n => Math.hypot(n.x - x, n.y - y) < 14) || null;
+        dragging = findNode(x, y);
         moved = false;
       }});
       canvas.addEventListener('mousemove', (e) => {{
         if (!dragging) return;
         const [x, y] = pos(e);
-        dragging.x = x; dragging.y = y; moved = true;
+        dragging.x = Math.max(40, Math.min(W - 40, x));
+        dragging.y = Math.max(30, Math.min(H - 30, y));
+        moved = true;
       }});
-      canvas.addEventListener('mouseup', () => {{
-        if (dragging && !moved) window.location.href = dragging.url;
+      canvas.addEventListener('mouseup', (e) => {{
+        const clicked = dragging;
         dragging = null;
+        if (clicked && !moved) {{
+          clearTimeout(clickTimer);
+          if (e.detail === 1) {{
+            clickTimer = setTimeout(() => {{
+              window.location.href = clicked.url;
+            }}, 230);
+          }}
+        }}
+      }});
+      canvas.addEventListener('dblclick', (e) => {{
+        clearTimeout(clickTimer);
+        clickTimer = null;
+        const [x, y] = pos(e);
+        const node = findNode(x, y);
+        if (!node) return;
+        node.pinned = !node.pinned;
+        node.vx = 0;
+        node.vy = 0;
       }});
       tick();
     }});
