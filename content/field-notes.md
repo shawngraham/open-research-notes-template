@@ -26,6 +26,9 @@ Upload a `.csv` with decimal-degree `lat` and `lon` columns (or a `.geojson` fil
 
 ![Sample field sites](sites.csv)
 
+## Audio
+![[CEP_00_006_512kb.mp4]]
+
 ## Nb
 
 You can organize your materials with subfolders inside the `content` folder, and then just use the file name in the code: imagine you have organized like so: `content/project-assets/my-image.png`. Both `![[my-image.png]]` and `![[project-assets/my-image.png]]` will work. But if you have files with the same name (eg, `figure1.png` but for two different projects) you should use the subfolders so it's clear which one you want.
