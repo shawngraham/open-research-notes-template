@@ -33,16 +33,45 @@ tags: [archaeology, spatial]
 ---
 ```
 
-## Using local serendipity engine
+## How this all works
 
-The repository contains `serendipity.py`. This script is not run when deploying to github. Instead, you have to download the repo and then run it. It will inject the results - clearly marked - into your notes. Similarity/dissimilarity is calculated through the use of word embeddings. The script will download an embedding model for first use. The graph view uses 'dissimilarity' to repulse nodes, and 'similarity' to attract; turn that feature off, and the graph view just relies on the existing wikilinks.
+A series of python files in the `.garden` folder read your `content/` folder and apply templates to them. The repo is configured automatically to run `serendipity.py` then `galaxy.py` then `build.py`. The first (`serendipity.py` reads the notes and uses embeddings to work out likely similarity; above a certain threshold, a clearly defined new section is added to each note with link(s) to the most similar notes. Then, `galaxy.py` uses embeddings to visualize the conceptual space of the entire collection and the location within that space of a particular note; it creates a kind of 'galaxy' visualization (inspired by [the Open Syllabus Project](https://galaxy.opensyllabus.org/). Finally, `build.py` creates the actual website.
 
-Incidentally, the preview command below will also give you a `_site` folder whose contents can then be deployed where you want (eg netlify, etc).
+**If you don't want the serendipitous links and/or the galaxy view** you can turn this off by commenting out / removing the lines in `.github/workflows/deploy.yml`:
+
+```yml
+      - name: inject similarities
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: python .garden/serendipity.py --sim-threshold 0.75 --dissim-threshold 0.05
+
+      - name: build galaxy
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: python .garden/galaxy.py
+```
+
+Then remove the relevant navigation element from the `build.py` script:
+
+```html
+      <nav class="site-nav">
+        <a href="{site_url('')}">Notes</a>
+        <a href="{site_url('map.html')}">Map</a>
+        <a href="{site_url('graph.html')}">Graph</a>
+        <a href="{site_url('tags.html')}">Tags</a>
+```
+
+
+### Building locally
+
+You can build this locally and take everything in the resulting `_site` folder and put it online wherever you want.
+
+If you download this repo to your own computer, you have to enable your finder/windows explorer to show you dot files ie, it's a hidden folder. So make hidden folders visible. The files that do the building are in the `.garden` folder. When you update your github repository `content` folder directly
 
 Download this repo. Then:
 
 ### One-time local install
-`pip install sentence-transformers pyyaml`
+`pip install markdown sentence-transformers pyyaml umap-learn`
 
 ### Preview similarity score distribution & proposed links without changing files
 `python .garden/serendipity.py --dry-run`
@@ -50,16 +79,33 @@ Download this repo. Then:
 ### Inject Auto-Serendipity sections with custom thresholds
 `python .garden/serendipity.py --sim-threshold 0.42 --dissim-threshold 0.12`
 
-### Preview the built site locally (optional)
-```pip install markdown
-python .garden/build.py && python -m http.server -d _site
-```
 ### Remove all Auto-Serendipity sections if you ever want to reset
 `python .garden/serendipity.py --clean`
 
+### Build the galaxy view
+`python .garden/galaxy.py`
+
+### Remove or add 'graph' or 'map' from the finished garden
+Easiest way to do that is just to remove the graph or map from the nav bar in `build.py` line 385 or so:
+
+```
+      <nav class="site-nav">
+        <a href="{site_url('')}">Notes</a>
+        <a href="{site_url('map.html')}">Map</a>
+        <a href="{site_url('graph.html')}">Graph</a>
+        <a href="{site_url('tags.html')}">Tags</a>
+```
+
+### Preview the built site locally 
+```bash
+python .garden/build.py && python -m http.server -d _site
+```
+
+
 
 ## updates:
-Original: SG, Dec 3 2026.
-Serendipity engine: SG, Dec 4, 2026
-Demo note cards with observations relating to antiquities trade: SG, Dec 4, 2026
++ Original: SG, Dec 3 2026.
++ Serendipity engine: SG, Dec 4, 2026
++ Demo note cards with observations relating to antiquities trade: SG, Dec 4, 2026
++ Galaxy view: SG, Dec 13, 2026
 
