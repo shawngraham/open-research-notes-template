@@ -22,7 +22,8 @@ BASE_PATH = os.environ.get("BASE_PATH", "").rstrip("/")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif"}
 MODEL_EXTS = {".glb", ".gltf"}
 MAP_EXTS = {".csv", ".geojson"}
-AUDIO_EXTS = {".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus", ".weba", ".mp4"}
+AUDIO_EXTS = {".mp3", ".wav", ".ogg", ".m4a", ".aac", ".flac", ".opus", ".weba"}
+VIDEO_EXTS = {".mp4", ".webm", ".mov", ".m4v", ".ogv"}
 
 LAT_KEYS = {"lat", "latitude", "y"}
 LON_KEYS = {"lon", "lng", "long", "longitude", "x"}
@@ -171,6 +172,15 @@ def build_embed_html(target: str, caption: str, media_index: dict[str, str], pag
             f'Your browser does not support the audio element. '
             f'<a href="{html.escape(resolved_url)}">Download audio</a>.'
             f'</audio>{cap_html}</figure>'
+        )
+    if ext in VIDEO_EXTS:
+        label_attr = f' aria-label="{html.escape(caption_clean)}"' if caption_clean else ""
+        return (
+            f'<figure class="media-card video-card">'
+            f'<video controls playsinline preload="metadata" src="{html.escape(resolved_url)}"{label_attr}>'
+            f'Your browser does not support the video element. '
+            f'<a href="{html.escape(resolved_url)}">Download video</a>.'
+            f'</video>{cap_html}</figure>'
         )
     if ext in MAP_EXTS:
         page_flags["has_map"] = True
