@@ -15,13 +15,14 @@ A 'garden' metaphor is appropriate because your notes are always _growing_.
 Click `config.yml` → click the pencil icon → update `title`, `description`, and `author` → **Commit changes**.
 
 ## 3. Grow Your Garden in `content/`
-Upload or create Markdown (`.md`), image (`.png`, `.jpg`), 3D (`.glb`), and map (`.csv` / `.geojson`) files inside `content/`:
+Upload or create Markdown (`.md`), image (`.png`, `.jpg`), 3D (`.glb`), audio ('.mp3'), video ('.mp4', if they're small), and map (`.csv` / `.geojson`) files inside `content/`:
 
 - **Link notes:** `[[Other Note]]` or `[[other-note|Custom text]]`
 - **Embed image:** `![Caption](photo.png)` or `![[photo.png|Caption]]`
 - **Embed 3D model:** `![Caption](model.glb)` or `![[model.glb|Caption]]` *(keep uploads under 25 MiB, or paste an `https://` link to an external `.glb`)*
 - **Embed map:** `![Caption](locations.csv)` or `![[locations.csv|Caption]]` *(CSV must include `lat` and `lon` columns in decimal degrees; blank/`NA` rows are skipped)*
 - **Embed audio:** `![[field-recording.mp3|Morning birdsong]]` or `![Synth sketch](audio/sketch-01.wav)`
+- **Embed video:** `![[interview4.mp4]]` 
 
 You can indicate, if you wish, what stage your notes are at by using these values: 'seedling', budding', or 'evergreen', in a note's metadata, eg:
 
@@ -36,7 +37,7 @@ tags: [archaeology, spatial]
 
 Each time you commit file(s) to this repository, you trigger the rebuild process. Your new files will show up in the garden after a few moments.
 
-**Your garden will be at:** https:your-user-name.github.io/name-of-your-garden-repository.
+**Your garden will be at:** https://your-user-name.github.io/name-of-your-garden-repository.
 
 (The github.com _repository_ is like a box of legos with the instructions; github.io is the _finished lego set_.)
 
