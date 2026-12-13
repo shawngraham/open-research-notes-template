@@ -21,6 +21,7 @@ Upload or create Markdown (`.md`), image (`.png`, `.jpg`), 3D (`.glb`), and map 
 - **Embed image:** `![Caption](photo.png)` or `![[photo.png|Caption]]`
 - **Embed 3D model:** `![Caption](model.glb)` or `![[model.glb|Caption]]` *(keep uploads under 25 MiB, or paste an `https://` link to an external `.glb`)*
 - **Embed map:** `![Caption](locations.csv)` or `![[locations.csv|Caption]]` *(CSV must include `lat` and `lon` columns in decimal degrees; blank/`NA` rows are skipped)*
+- **Embed audio:** `![[field-recording.mp3|Morning birdsong]]` or `![Synth sketch](audio/sketch-01.wav)`
 
 You can indicate, if you wish, what stage your notes are at by using these values: 'seedling', budding', or 'evergreen', in a note's metadata, eg:
 
