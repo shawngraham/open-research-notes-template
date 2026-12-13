@@ -274,7 +274,7 @@ def render_note_body(
     def replace_md_embed(m):
         cap, target = m.group(1), m.group(2).strip()
         ext = Path(target.split("?")[0]).suffix.lower()
-        if ext in IMAGE_EXTS | MODEL_EXTS | MAP_EXTS | AUDIO_EXTS:
+        if ext in IMAGE_EXTS | MODEL_EXTS | MAP_EXTS | AUDIO_EXTS | VIDEO_EXTS:
             return stash_widget(build_embed_html(target, cap, media_index, page_flags))
         return m.group(0)
 
