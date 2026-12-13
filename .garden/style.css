@@ -176,3 +176,8 @@ model-viewer {
 .swatch { display: inline-block; width: 18px; height: 0; border-top: 2px solid #94a3b8; }
 .swatch-similar { border-top: 2px dashed #0d9488; }
 .swatch-dissimilar { border-top: 2px dotted #d97706; }
+
+.audio-card audio {
+  width: 100%;
+  display: block;
+}
